@@ -18,20 +18,22 @@ LOG_DIR="$HOME/RMS_data/logs/ExScript"
 
 
 # Host for checking internet connection
-HOST1="starvisor.ru"
-HOST2="ya.ru"
-HOST3="dropbox.com"
-HOST4='ru000q'
+HOSTS=(
+	"starvisor.ru"
+	"ya.ru"
+	"dropbox.com"
+	"ru000q"
+	)
 
 # Internet connection wait time
 WAIT_TIME=1800
 
+# Maximum number of attempts
+MAX_ATTEMPTS=5
+
 
 # Folder with scripts location
-LOCATION=$(dirname \
-		$(readlink \
-			--canonicalize $0)\
-						)"/../.."
+LOCATION=$(dirname $(readlink --canonicalize $0))"/../.."
 
 
 print_logo() {
@@ -74,23 +76,43 @@ rmsExternal() {
 }
 
 
+check_hosts() {
+	# All hosts is reachable
+        local all_reachable=0
+
+        for host in "${HOSTS[@]}"; do
+                if ping -c 5 -W 2 "$host" &> /dev/null; then
+                        echo "Host $host is reachable."
+                else
+                        echo "Host $host is unreachable."
+                        all_reachable=1
+                fi
+        done
+
+        return $all_reachable
+}
+
+
 ck_internet() {
-	# Endless waiting cycle
-	while true; do
-		echo "Checking internet connection ..."
-		if ping -c 5 "$HOST1" &> /dev/null || \
-		   ping -c 5 "$HOST2" &> /dev/null || \
-		   ping -c 5 "$HOST3" &> /dev/null || \
-		   ping -c 5 "$HOST4" &> /dev/null;
-		then
-			echo "Internet connection established!"
-			print_logo
-			rmsExternal
-			break
-		fi
-		echo "Internet connection not established! Waiting $WAIT_TIME seconds."
-		sleep $WAIT_TIME
-	done
+        for ((attempt=1; attempt<=MAX_ATTEMPTS; attempt++)); do
+                echo "Checking internet connection (attempt $attempt/$MAX_ATTEMPTS)..."
+
+                if check_hosts; then
+                        echo "Internet connection established!"
+                        print_logo
+                        rmsExternal
+                        return 0
+                fi
+
+                # Ждем перед следующей попыткой, только если текущая попытка не была последней
+                if [[ $attempt -lt $MAX_ATTEMPTS ]]; then
+                        echo "One of the hosts is unreachable! Waiting $WAIT_TIME seconds."
+                        sleep "$WAIT_TIME"
+                fi
+        done
+
+        echo "Error: Failed to establish internet connection after $MAX_ATTEMPTS attempts. Exiting."
+        exit 1
 }
 
 
