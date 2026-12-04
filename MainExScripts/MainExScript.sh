@@ -46,10 +46,11 @@ rmsExternal() {
         local step=0
         local line=$(printf '%60s' '' | tr ' ' '=')
 
-        print_step() {
-                step=$((step + 1))
-                printf "\n\n%d. %s\n%s\n" "$step" "$1" "$line"
-        }
+	print_step() {
+		step=$((step + 1))
+		printf "\n\n[%s]\n%d. %s\n%s\n" "$(date '+%F %T')" "$step" "$1" "$line"
+}
+
 
         printf "\nCurrent captured dir: \n%s\n%s\n" "$capt" "$line"
 
@@ -79,7 +80,7 @@ rmsExternal() {
 check_hosts() {
 	# All hosts is reachable
         local all_reachable=0
-
+	date '+%F %T'
         for host in "${HOSTS[@]}"; do
                 if ping -c 5 -W 2 "$host" &> /dev/null; then
                         echo "Host $host is reachable."
